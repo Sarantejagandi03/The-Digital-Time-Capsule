@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Digital Time Capsule</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(-45deg, #1e1e2f, #23234d, #0f3460, #16213e);
+      background-size: 400% 400%;
+      animation: gradient 10s ease infinite;
+      color: white;
+    }
+
+    @keyframes gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .container {
+      width: 90%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(15px);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      transition: 0.3s;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+    }
+
+    h1 {
+      position: absolute;
+      top: 30px;
+      font-size: 28px;
+      letter-spacing: 2px;
+    }
+
+    h2 {
+      margin-bottom: 20px;
+      font-weight: 500;
+    }
+
+    textarea, input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+    }
+
+    textarea {
+      resize: none;
+      height: 100px;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(45deg, #00c6ff, #0072ff);
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      box-shadow: 0 5px 15px rgba(0, 114, 255, 0.5);
+    }
+
+    .result {
+      grid-column: span 2;
+      text-align: center;
+      margin-top: 10px;
+      font-size: 16px;
+      padding: 15px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.08);
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .result {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<h1>🕰 Digital Time Capsule</h1>
+
+<div class="container">
+
+  <!-- Create Capsule -->
+  <div class="card">
+    <h2>Create Capsule</h2>
+    <textarea id="message" placeholder="Write your message for the future..."></textarea>
+    <input type="datetime-local" id="unlockTime">
+    <button onclick="createCapsule()">Create Capsule</button>
+  </div>
+
+  <!-- Open Capsule -->
+  <div class="card">
+    <h2>Open Capsule</h2>
+    <input type="number" id="capsuleId" placeholder="Enter Capsule ID">
+    <button onclick="openCapsule()">Open Capsule</button>
+  </div>
+
+  <div class="result" id="result">Your result will appear here...</div>
+
+</div>
+
+<script>
+async function createCapsule() {
+  const message = document.getElementById("message").value;
+  const unlockTime = document.getElementById("unlockTime").value;
+
+  if (!message || !unlockTime) {
+    showResult("❌ Please fill all fields", false);
+    return;
+  }
+
+  const response = await fetch("/capsule", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, unlockTime })
+  });
+
+  const data = await response.json();
+
+  if (data.status === "success") {
+    showResult(`✅ Capsule Created! ID: ${data.capsule.id}`, true);
+  } else {
+    showResult(`❌ ${data.message}`, false);
+  }
+}
+
+async function openCapsule() {
+  const id = document.getElementById("capsuleId").value;
+
+  if (!id) {
+    showResult("❌ Please enter Capsule ID", false);
+    return;
+  }
+
+  const response = await fetch(`/capsule/${id}`);
+  const data = await response.json();
+
+  if (data.status === "success") {
+    showResult(`🎉 Message: ${data.data}`, true);
+  } else {
+    showResult(`❌ ${data.message}`, false);
+  }
+}
+
+function showResult(message, success) {
+  const result = document.getElementById("result");
+  result.innerHTML = message;
+  result.style.background = success
+    ? "rgba(0,255,150,0.1)"
+    : "rgba(255,0,80,0.1)";
+}
+</script>
+
+</body>
+</html>
